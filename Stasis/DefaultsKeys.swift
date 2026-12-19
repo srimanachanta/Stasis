@@ -38,6 +38,7 @@ extension Defaults.Keys {
     static let showInternalPower = Key<Bool>("showInternalPower", default: true)
     static let showExternalPower = Key<Bool>("showExternalPower", default: true)
     static let showPowerDistribution = Key<Bool>("showPowerDistribution", default: false)
+    static let showEnergyMode = Key<Bool>("showEnergyMode", default: false)
 
     // Charging
     static let manageCharging = Key<Bool>("manageCharging", default: false)

@@ -82,6 +82,21 @@ final class ChargingHelper: NSObject, ChargingHelperProtocol {
         }
     }
 
+    func setEnergyMode(mode: Int, powerSource: String, reply: @escaping @Sendable (Bool, String?) -> Void) {
+        do {
+            guard let energyMode = EnergyMode(rawValue: mode) else {
+                reply(false, "Invalid energy mode: \(mode)")
+                return
+            }
+            try EnergyModePreferences.setMode(energyMode, for: powerSource)
+            logger.debug("Energy mode for \(powerSource) set to: \(mode)")
+            reply(true, nil)
+        } catch {
+            logger.error("setEnergyMode failed: \(error.localizedDescription)")
+            reply(false, error.localizedDescription)
+        }
+    }
+
     func resetToDefaults() {
         do {
             if battery.capabilities.inhibitChargeControl {

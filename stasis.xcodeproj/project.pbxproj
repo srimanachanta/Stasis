@@ -152,6 +152,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				ChargingHelperProtocol.swift,
+				EnergyMode.swift,
 			);
 			target = A68B3E0B2F19AB4B00F115E4 /* stasis */;
 		};

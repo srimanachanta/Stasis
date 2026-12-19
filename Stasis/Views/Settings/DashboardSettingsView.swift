@@ -12,6 +12,8 @@ struct DashboardSettingsView: View {
     @Default(.showInternalPower) var showInternalPower
     @Default(.showExternalPower) var showExternalPower
     @Default(.showPowerDistribution) var showPowerDistribution
+    @Default(.showEnergyMode) var showEnergyMode
+    @State private var helperManager = ChargingHelperManager.shared
 
     var body: some View {
         Form {
@@ -44,6 +46,17 @@ struct DashboardSettingsView: View {
 
             Section("Visuals") {
                 Toggle("Power distribution diagram", isOn: $showPowerDistribution)
+            }
+
+            Section {
+                Toggle("Energy mode", isOn: $showEnergyMode)
+                    .disabled(helperManager.helperStatus != .installed)
+            } header: {
+                Text("Controls")
+            } footer: {
+                if helperManager.helperStatus != .installed {
+                    Text("Requires charge management to be turned on.")
+                }
             }
         }
         .formStyle(.grouped)

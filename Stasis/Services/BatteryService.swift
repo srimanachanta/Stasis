@@ -288,6 +288,12 @@ class BatteryService {
         }
     }
 
+    func setEnergyMode(_ mode: EnergyMode, powerSource: String) async throws {
+        try await callChargingHelper { helper, reply in
+            helper.setEnergyMode(mode: mode.rawValue, powerSource: powerSource, reply: reply)
+        }
+    }
+
     func setNativeChargeLimit(_ limit: Int) async throws {
         guard let nativeChargeLimit else { throw NativeChargeLimitError.unavailable }
         try await nativeChargeLimit.apply(limit: limit)

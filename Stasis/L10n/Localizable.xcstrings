@@ -180,6 +180,9 @@
     "Approve Stasis in System Settings → Login Items." : {
 
     },
+    "Automatic" : {
+
+    },
     "Automatic discharge" : {
       "localizations" : {
         "de" : {
@@ -989,6 +992,9 @@
         }
       }
     },
+    "Controls" : {
+
+    },
     "Cycle count" : {
       "localizations" : {
         "de" : {
@@ -1269,6 +1275,12 @@
         }
       }
     },
+    "Energy Mode" : {
+
+    },
+    "Energy mode" : {
+
+    },
     "Failed to install charging helper" : {
       "localizations" : {
         "de" : {
@@ -1529,6 +1541,9 @@
         }
       }
     },
+    "High Power" : {
+
+    },
     "Inside icon" : {
       "localizations" : {
         "vi" : {
@@ -1658,6 +1673,9 @@
           }
         }
       }
+    },
+    "Low Power" : {
+
     },
     "low power mode" : {
 
@@ -2299,6 +2317,9 @@
       }
     },
     "Reinstall" : {
+
+    },
+    "Requires charge management to be turned on." : {
 
     },
     "Sailing Mode" : {

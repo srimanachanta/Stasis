@@ -81,7 +81,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     .showPowerSource, .showTimeTillDischarge, .showBatteryCycleCount,
                     .showBatteryHealth, .showBatteryTemperature, .showUptime,
                     .showBatteryMode, .showInternalPower, .showExternalPower,
-                    .showPowerDistribution, .manageCharging,
+                    .showPowerDistribution, .showEnergyMode, .manageCharging,
                 ],
                 initial: false
             ) {
@@ -97,6 +97,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     withObservationTracking {
                         _ = self.viewModel.adapterConnected
                         _ = self.viewModel.chargeManagementIssue
+                        _ = self.viewModel.energyModeIssue
                     } onChange: {
                         Task { @MainActor in
                             continuation.resume()

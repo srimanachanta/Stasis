@@ -34,6 +34,7 @@ class MenuBuilder {
             buildPowerMetricsSection(),
             buildVisualizationSection(),
             buildHardwareSection(),
+            buildEnergyModeSection(),
         ]
 
         for section in sections where !section.isEmpty {
@@ -45,11 +46,7 @@ class MenuBuilder {
 
         if let issue = viewModel.chargeManagementIssue {
             menu.addItem(NSMenuItem.separator())
-            // Fix the width so fittingSize measures the wrapped height of long error messages.
-            menu.addItem(createMenuItem(
-                view: ChargeManagementIssue(message: issue)
-                    .frame(width: Self.menuWidth, alignment: .leading)
-            ))
+            menu.addItem(createIssueItem(message: issue))
         }
 
         if viewModel.manageChargingEnabled && viewModel.adapterConnected {
@@ -178,6 +175,27 @@ class MenuBuilder {
         return items
     }
 
+    private func buildEnergyModeSection() -> [NSMenuItem] {
+        guard Defaults[.showEnergyMode],
+            ChargingHelperManager.shared.helperStatus == .installed,
+            !viewModel.availableEnergyModes.isEmpty
+        else { return [] }
+
+        var items = [createMenuItem(view: EnergyModePickerView(viewModel: viewModel))]
+        if let issue = viewModel.energyModeIssue {
+            items.append(createIssueItem(message: issue))
+        }
+        return items
+    }
+
+    private func createIssueItem(message: String) -> NSMenuItem {
+        // Fix the width so fittingSize measures the wrapped height of long error messages.
+        createMenuItem(
+            view: ChargeManagementIssue(message: message)
+                .frame(width: Self.menuWidth, alignment: .leading)
+        )
+    }
+
     private func createInfoItem(
         label: String,
         keyPath: KeyPath<MenuViewModel, String>
@@ -302,5 +320,94 @@ struct ForceDischargeToggleView: View {
         .font(.callout)
         .padding(.horizontal, 14)
         .padding(.vertical, 4)
+    }
+}
+
+struct EnergyModePickerView: View {
+    let viewModel: MenuViewModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Energy Mode")
+            // A menu-style picker can't open its pop-up while the status menu is tracking, and the
+            // segmented control is too wide to share a row with the label.
+            EnergyModeSegmentedControl(
+                modes: viewModel.availableEnergyModes,
+                selection: viewModel.energyMode,
+                onSelect: { viewModel.setEnergyMode($0) }
+            )
+        }
+        .foregroundColor(.secondary)
+        .font(.callout)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 4)
+    }
+}
+
+/// SwiftUI's segmented picker keeps its natural width on macOS, so this wraps NSSegmentedControl to
+/// stretch equally sized segments across the menu.
+private struct EnergyModeSegmentedControl: NSViewRepresentable {
+    let modes: [EnergyMode]
+    let selection: EnergyMode?
+    let onSelect: (EnergyMode) -> Void
+
+    func makeNSView(context: Context) -> NSSegmentedControl {
+        let control = NSSegmentedControl(
+            labels: [],
+            trackingMode: .selectOne,
+            target: context.coordinator,
+            action: #selector(Coordinator.selectionChanged(_:))
+        )
+        control.segmentDistribution = .fillEqually
+        control.controlSize = .small
+        control.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        control.setAccessibilityLabel(String(localized: "Energy Mode"))
+        return control
+    }
+
+    func updateNSView(_ control: NSSegmentedControl, context: Context) {
+        context.coordinator.parent = self
+        control.segmentCount = modes.count
+        for (index, mode) in modes.enumerated() {
+            control.setLabel(mode.title, forSegment: index)
+        }
+        control.selectedSegment = selection.flatMap { modes.firstIndex(of: $0) } ?? -1
+    }
+
+    func sizeThatFits(
+        _ proposal: ProposedViewSize, nsView control: NSSegmentedControl, context: Context
+    ) -> CGSize? {
+        let intrinsicSize = control.intrinsicContentSize
+        return CGSize(
+            width: max(proposal.width ?? intrinsicSize.width, intrinsicSize.width),
+            height: intrinsicSize.height
+        )
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(parent: self)
+    }
+
+    final class Coordinator: NSObject {
+        var parent: EnergyModeSegmentedControl
+
+        init(parent: EnergyModeSegmentedControl) {
+            self.parent = parent
+        }
+
+        @objc func selectionChanged(_ control: NSSegmentedControl) {
+            guard parent.modes.indices.contains(control.selectedSegment) else { return }
+            parent.onSelect(parent.modes[control.selectedSegment])
+        }
+    }
+}
+
+private extension EnergyMode {
+    var title: String {
+        switch self {
+        case .automatic: String(localized: "Automatic")
+        case .lowPower: String(localized: "Low Power")
+        case .highPower: String(localized: "High Power")
+        }
     }
 }

@@ -29,6 +29,10 @@ class MenuViewModel {
     var powerSource: PowerSource = .battery
     var isCharging: Bool = false
     var isLowPowerModeEnabled: Bool = false
+    var energyMode: EnergyMode?
+    var availableEnergyModes: [EnergyMode] = []
+    var energyModeIssue: String?
+    private var energyModePowerSource = EnergyModePreferences.currentPowerSource
 
     var chargeLimitOverrideActive: Bool { chargeManager.chargeLimitOverrideActive }
     var forceDischargeActive: Bool { chargeManager.forceDischargeActive }
@@ -40,6 +44,7 @@ class MenuViewModel {
     private var settingsObservation: Task<Void, Never>?
     private var uptimeTask: Task<Void, Never>?
     private var powerModeObservation: Task<Void, Never>?
+    private var energyModeObservation: Task<Void, Never>?
 
     init(batteryService: BatteryService, chargeManager: ChargeManager) {
         self.batteryService = batteryService
@@ -48,6 +53,7 @@ class MenuViewModel {
         startObservingMetrics()
         startObservingSettings()
         startObservingPowerMode()
+        startObservingEnergyMode()
     }
 
     private func startObservingMetrics() {
@@ -95,6 +101,38 @@ class MenuViewModel {
             for await _ in notifications {
                 self?.isLowPowerModeEnabled = ProcessInfo.processInfo.isLowPowerModeEnabled
             }
+        }
+    }
+
+    private func startObservingEnergyMode() {
+        refreshEnergyMode()
+
+        energyModeObservation = Task { [weak self] in
+            for await _ in EnergyModePreferences.changes() {
+                self?.refreshEnergyMode()
+            }
+        }
+    }
+
+    private func refreshEnergyMode() {
+        energyModePowerSource = EnergyModePreferences.currentPowerSource
+        availableEnergyModes = EnergyModePreferences.availableModes(for: energyModePowerSource)
+        energyMode = EnergyModePreferences.currentMode(for: energyModePowerSource)
+    }
+
+    func setEnergyMode(_ mode: EnergyMode) {
+        let powerSource = energyModePowerSource
+        Task {
+            do {
+                try await batteryService.setEnergyMode(mode, powerSource: powerSource)
+                // Any assignment, even of nil to nil, rebuilds the open menu.
+                if energyModeIssue != nil {
+                    energyModeIssue = nil
+                }
+            } catch {
+                energyModeIssue = error.localizedDescription
+            }
+            refreshEnergyMode()
         }
     }
 
@@ -247,6 +285,7 @@ class MenuViewModel {
             settingsObservation?.cancel()
             uptimeTask?.cancel()
             powerModeObservation?.cancel()
+            energyModeObservation?.cancel()
         }
     }
 }
